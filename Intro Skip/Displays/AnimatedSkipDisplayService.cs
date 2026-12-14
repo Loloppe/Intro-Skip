@@ -92,6 +92,8 @@ namespace IntroSkip.Displays
         {
             if (_skipPromptText != null)
                 _timeTweeningManager.KillAllTweens(_skipPromptText);
+            if (_skipPromptObject != null)
+                UnityEngine.Object.Destroy(_skipPromptObject);
         }
     }
 }
