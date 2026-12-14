@@ -11,7 +11,7 @@ namespace IntroSkip
         private readonly SiraLog _siraLog;
         private readonly IVRPlatformHelper _vrPlatformHelper;
         private readonly ISkipDisplayService _skipDisplayService;
-        private AudioTimeSyncController _audioTimeSyncController;
+        private readonly AudioTimeSyncController _audioTimeSyncController;
         private readonly IReadonlyBeatmapData _readonlyBeatmapData;
         private readonly AudioTimeSyncController.InitData _initData;
         private readonly Rect _headSpaceRect = new Rect(1, 1, 2, 2);
@@ -23,8 +23,8 @@ namespace IntroSkip
         private float _lastObjectSkipTime = -1f;
 
         public bool CanSkip => InIntroPhase || InOutroPhase;
-        public bool InIntroPhase => (Utilities.AudioTimeSyncSource(ref _audioTimeSyncController).time < _introSkipTime) && _skippableIntro;
-        public bool InOutroPhase => Utilities.AudioTimeSyncSource(ref _audioTimeSyncController).time > _lastObjectSkipTime && Utilities.AudioTimeSyncSource(ref _audioTimeSyncController).time < _outroSkipTime && _skippableOutro;
+        public bool InIntroPhase => _skippableIntro && _audioTimeSyncController.songTime < _introSkipTime;
+        public bool InOutroPhase => _skippableOutro && _audioTimeSyncController.songTime > _lastObjectSkipTime && _audioTimeSyncController.songTime < _outroSkipTime;
         public bool WantsToSkip => _audioTimeSyncController.state == IAudioTimeSource.State.Playing && (_vrPlatformHelper.GetTriggerValue(XRNode.LeftHand) >= .8f || _vrPlatformHelper.GetTriggerValue(XRNode.RightHand) >= .8f || Input.GetKey(KeyCode.I));
 
         public SkipDaemon(Config config, SiraLog siraLog, IVRPlatformHelper vrPlatformHelper, ISkipDisplayService skipDisplayService, AudioTimeSyncController audioTimeSyncController, IReadonlyBeatmapData readonlyBeatmapData, AudioTimeSyncController.InitData initData)
@@ -101,12 +101,12 @@ namespace IntroSkip
                     _vrPlatformHelper.TriggerHapticPulse(XRNode.RightHand, 0.1f, 0.2f, 1);
                     if (InIntroPhase)
                     {
-                        Utilities.AudioTimeSyncSource(ref _audioTimeSyncController).time = _introSkipTime;
+                        SeekToSongTime(_introSkipTime);
                         _skippableIntro = false;
                     }
                     else if (InOutroPhase)
                     {
-                        Utilities.AudioTimeSyncSource(ref _audioTimeSyncController).time = _outroSkipTime;
+                        SeekToSongTime(_outroSkipTime);
                         _skippableOutro = false;
                     }
                 }
@@ -116,6 +116,11 @@ namespace IntroSkip
                 _skipDisplayService.Hide();
                 return;
             }
+        }
+
+        private void SeekToSongTime(float songTime)
+        {
+            _audioTimeSyncController.SeekTo((songTime - _audioTimeSyncController.startSongTime) / _audioTimeSyncController.timeScale);
         }
 
         private bool IsObstacleInHeadArea(ObstacleData data)
