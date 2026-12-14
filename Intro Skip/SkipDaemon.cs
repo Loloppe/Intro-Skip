@@ -22,13 +22,15 @@ namespace IntroSkip
         private bool _skippableOutro = false;
         private bool _skippableIntro = false;
         private float _lastObjectSkipTime = -1f;
+        private bool _awaitingInputRelease = true;
 
         private float IntroSkipTime => _firstObjectTime - Mathf.Max(2f, (_variableMovementDataProvider?.spawnAheadTime ?? 0f) + 0.5f);
 
         public bool CanSkip => InIntroPhase || InOutroPhase;
         public bool InIntroPhase => _skippableIntro && _audioTimeSyncController.songTime < IntroSkipTime;
         public bool InOutroPhase => _skippableOutro && _audioTimeSyncController.songTime > _lastObjectSkipTime && _audioTimeSyncController.songTime < _outroSkipTime;
-        public bool WantsToSkip => _audioTimeSyncController.state == IAudioTimeSource.State.Playing && (_vrPlatformHelper.GetTriggerValue(XRNode.LeftHand) >= .8f || _vrPlatformHelper.GetTriggerValue(XRNode.RightHand) >= .8f || Input.GetKey(KeyCode.I));
+        public bool SkipInputPressed => _vrPlatformHelper.GetTriggerValue(XRNode.LeftHand) >= .8f || _vrPlatformHelper.GetTriggerValue(XRNode.RightHand) >= .8f || Input.GetKey(KeyCode.I);
+        public bool WantsToSkip => _audioTimeSyncController.state == IAudioTimeSource.State.Playing && !_awaitingInputRelease && SkipInputPressed;
 
         public SkipDaemon(Config config, SiraLog siraLog, IVRPlatformHelper vrPlatformHelper, ISkipDisplayService skipDisplayService, AudioTimeSyncController audioTimeSyncController, IReadonlyBeatmapData readonlyBeatmapData, AudioTimeSyncController.InitData initData, [InjectOptional] IVariableMovementDataProvider? variableMovementDataProvider = null)
         {
@@ -49,6 +51,7 @@ namespace IntroSkip
             _firstObjectTime = -1;
             _outroSkipTime = -1;
             _lastObjectSkipTime = -1;
+            _awaitingInputRelease = true;
 
             var beatmapDataItems = _readonlyBeatmapData.allBeatmapDataItems;
             float firstObjectTime = _initData.audioClip.length;
@@ -94,6 +97,9 @@ namespace IntroSkip
 
         public void Tick()
         {
+            if (!SkipInputPressed)
+                _awaitingInputRelease = false;
+
             if (CanSkip)
             {
                 if (!_skipDisplayService.Active)
@@ -103,6 +109,7 @@ namespace IntroSkip
                 {
                     _vrPlatformHelper.TriggerHapticPulse(XRNode.LeftHand, 0.1f, 0.2f, 1);
                     _vrPlatformHelper.TriggerHapticPulse(XRNode.RightHand, 0.1f, 0.2f, 1);
+                    _awaitingInputRelease = true;
                     if (InIntroPhase)
                     {
                         SeekToSongTime(IntroSkipTime);
