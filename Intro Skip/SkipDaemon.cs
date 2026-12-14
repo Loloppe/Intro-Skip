@@ -14,20 +14,23 @@ namespace IntroSkip
         private readonly AudioTimeSyncController _audioTimeSyncController;
         private readonly IReadonlyBeatmapData _readonlyBeatmapData;
         private readonly AudioTimeSyncController.InitData _initData;
+        private readonly IVariableMovementDataProvider? _variableMovementDataProvider;
         private readonly Rect _headSpaceRect = new Rect(1, 1, 2, 2);
 
-        private float _introSkipTime = -1f;
+        private float _firstObjectTime = -1f;
         private float _outroSkipTime = -1f;
         private bool _skippableOutro = false;
         private bool _skippableIntro = false;
         private float _lastObjectSkipTime = -1f;
 
+        private float IntroSkipTime => _firstObjectTime - Mathf.Max(2f, (_variableMovementDataProvider?.spawnAheadTime ?? 0f) + 0.5f);
+
         public bool CanSkip => InIntroPhase || InOutroPhase;
-        public bool InIntroPhase => _skippableIntro && _audioTimeSyncController.songTime < _introSkipTime;
+        public bool InIntroPhase => _skippableIntro && _audioTimeSyncController.songTime < IntroSkipTime;
         public bool InOutroPhase => _skippableOutro && _audioTimeSyncController.songTime > _lastObjectSkipTime && _audioTimeSyncController.songTime < _outroSkipTime;
         public bool WantsToSkip => _audioTimeSyncController.state == IAudioTimeSource.State.Playing && (_vrPlatformHelper.GetTriggerValue(XRNode.LeftHand) >= .8f || _vrPlatformHelper.GetTriggerValue(XRNode.RightHand) >= .8f || Input.GetKey(KeyCode.I));
 
-        public SkipDaemon(Config config, SiraLog siraLog, IVRPlatformHelper vrPlatformHelper, ISkipDisplayService skipDisplayService, AudioTimeSyncController audioTimeSyncController, IReadonlyBeatmapData readonlyBeatmapData, AudioTimeSyncController.InitData initData)
+        public SkipDaemon(Config config, SiraLog siraLog, IVRPlatformHelper vrPlatformHelper, ISkipDisplayService skipDisplayService, AudioTimeSyncController audioTimeSyncController, IReadonlyBeatmapData readonlyBeatmapData, AudioTimeSyncController.InitData initData, [InjectOptional] IVariableMovementDataProvider? variableMovementDataProvider = null)
         {
             _config = config;
             _siraLog = siraLog;
@@ -36,13 +39,14 @@ namespace IntroSkip
             _skipDisplayService = skipDisplayService;
             _readonlyBeatmapData = readonlyBeatmapData;
             _audioTimeSyncController = audioTimeSyncController;
+            _variableMovementDataProvider = variableMovementDataProvider;
         }
 
         public void Initialize()
         {
             _skippableIntro = false;
             _skippableOutro = false;
-            _introSkipTime = -1;
+            _firstObjectTime = -1;
             _outroSkipTime = -1;
             _lastObjectSkipTime = -1;
 
@@ -75,7 +79,7 @@ namespace IntroSkip
             if (firstObjectTime > 5f)
             {
                 _skippableIntro = _config.AllowIntroSkip;
-                _introSkipTime = firstObjectTime - 2f;
+                _firstObjectTime = firstObjectTime;
             }
             if ((_initData.audioClip.length - lastObjectTime) >= 5f)
             {
@@ -85,7 +89,7 @@ namespace IntroSkip
             }
             _siraLog.Debug($"Skippable Intro: {_skippableIntro} | Skippable Outro: {_skippableOutro}");
             _siraLog.Debug($"First Object Time: {firstObjectTime} | Last Object Time: {lastObjectTime}");
-            _siraLog.Debug($"Intro Skip Time: {_introSkipTime} | Outro Skip Time: {_outroSkipTime}");
+            _siraLog.Debug($"Outro Skip Time: {_outroSkipTime}");
         }
 
         public void Tick()
@@ -101,7 +105,7 @@ namespace IntroSkip
                     _vrPlatformHelper.TriggerHapticPulse(XRNode.RightHand, 0.1f, 0.2f, 1);
                     if (InIntroPhase)
                     {
-                        SeekToSongTime(_introSkipTime);
+                        SeekToSongTime(IntroSkipTime);
                         _skippableIntro = false;
                     }
                     else if (InOutroPhase)
