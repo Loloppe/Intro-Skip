@@ -54,14 +54,19 @@ namespace IntroSkip
 
             foreach (var item in beatmapDataItems)
             {
-                if (item is NoteData note || (item is ObstacleData obstacle && IsObstacleInHeadArea(obstacle)))
-                {
-                    objectCount++;
-                    if (item.time < firstObjectTime)
-                        firstObjectTime = item.time;
-                    if (item.time > lastObjectTime)
-                        lastObjectTime = item.time;
-                }
+                float endTime;
+                if (item is NoteData)
+                    endTime = item.time;
+                else if (item is ObstacleData obstacle && IsObstacleInHeadArea(obstacle))
+                    endTime = item.time + obstacle.duration;
+                else
+                    continue;
+
+                objectCount++;
+                if (item.time < firstObjectTime)
+                    firstObjectTime = item.time;
+                if (endTime > lastObjectTime)
+                    lastObjectTime = endTime;
             }
 
             if (objectCount == 0)
