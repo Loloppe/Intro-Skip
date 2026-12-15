@@ -66,6 +66,8 @@ namespace IntroSkip
                     endTime = item.time;
                 else if (item is ObstacleData obstacle && IsObstacleInHeadArea(obstacle))
                     endTime = item.time + obstacle.duration;
+                else if (item is SliderData slider && slider.sliderType == SliderData.Type.Burst)
+                    endTime = slider.tailTime;
                 else
                     continue;
 
@@ -97,7 +99,9 @@ namespace IntroSkip
 
         public void Tick()
         {
-            if (!SkipInputPressed)
+            if (!CanSkip || _audioTimeSyncController.state != IAudioTimeSource.State.Playing)
+                _awaitingInputRelease = true;
+            else if (!SkipInputPressed)
                 _awaitingInputRelease = false;
 
             if (CanSkip)
