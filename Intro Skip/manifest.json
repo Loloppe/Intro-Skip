@@ -4,7 +4,7 @@
   "description": "Allows you to skip intros and outros of songs that are longer than 5 seconds without any significant objects.",
   "gameVersion": "1.46.0",
   "id": "IntroSkip",
-  "name": "Intro Skip",
+  "name": "IntroSkip",
   "version": "4.1.0",
   "icon": "IntroSkip.UI.intro-skip.png",
   "dependsOn": {
