@@ -2,14 +2,14 @@
   "$schema": "https://raw.githubusercontent.com/nike4613/ModSaber-MetadataFileSchema/master/Schema.json",
   "author": "Auros",
   "description": "Allows you to skip intros and outros of songs that are longer than 5 seconds without any significant objects.",
-  "gameVersion": "1.44.2",
+  "gameVersion": "1.46.0",
   "id": "IntroSkip",
   "name": "Intro Skip",
-  "version": "4.0.9",
+  "version": "4.1.0",
   "icon": "IntroSkip.UI.intro-skip.png",
   "dependsOn": {
     "BSIPA": "^4.3.5",
-    "SiraUtil": "^3.4.1",
+    "SiraUtil": "^3.5.0",
     "BeatSaberMarkupLanguage": "^1.14.2"
   },
   "links": {
