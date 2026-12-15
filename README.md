@@ -1,7 +1,7 @@
 #### Allows you to skip intros and outros of songs that are longer than 5 seconds without any significant objects.
 #### Requires BeatSaberMarkupLanguage and SiraUtil
-- Skips song to 2 seconds before first significant object if skipping intro.
-- Skips song to one second before the end of the song if skipping outro
+- Skips at least 2 seconds before the first significant object if skipping intro.
+- Skips song to 1.5 seconds before the end of the song if skipping outro
 
 - Can be toggled in `UserData/IntroSkip.json`, as well as on modifiers menu in mods section.
 #### Changelog 4.0.0
